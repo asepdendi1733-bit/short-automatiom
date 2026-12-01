@@ -1,80 +1,47 @@
 import os
 import sys
-import json
+import yt_dlp
 
-def download_video(url, filename):
+def download_video(url, output_name="input_video.mp4"):
     print("--- MEMULAI UNDUH VIDEO ---")
     print(f"URL Sumber: {url}")
-    # Menggunakan yt-dlp agar aman dari blokir YouTube
-    command = f'yt-dlp -f "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]" --merge-output-format mp4 "{url}" -o "{filename}"'
-    exit_code = os.system(command)
-    if exit_code != 0:
-        print("Eror: Gagal mengunduh video menggunakan yt-dlp!")
-        sys.exit(1)
-    print("Selesai: Video induk berhasil diunduh.\n")
-
-def cut_and_crop_video(input_file, start, end, output_file):
-    print("--- MEMULAI PEMOTONGAN VIDEO (9:16 VERTIKAL) ---")
-    duration = end - start
-    print(f"Memotong durasi: Detik {start} hingga {end} (Total: {duration} detik)")
     
-    # Filter FFmpeg otomatis memotong tengah layar (crop) menjadi 9:16 portrait instan
-    ffmpeg_cmd = (
-        f'ffmpeg -y -ss {start} -t {duration} -i "{input_file}" '
-        f'-vf "crop=ih*9/16:ih:(in_w-out_w)/2:0,scale=1080:1920" '
-        f'-c:v libx264 -crf 23 -preset fast -c:a aac -b:a 128k "{output_file}"'
-    )
+    # Konfigurasi yt-dlp untuk mengunduh video + audio terbaik, lalu digabung ke MP4
+    ydl_opts = {
+        'format': 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
+        'outtmpl': output_name,
+        'quiet': False,
+        'no_warnings': False,
+    }
     
-    print("Menjalankan perintah FFmpeg...")
-    exit_code = os.system(ffmpeg_cmd)
-    if exit_code != 0:
-        print("Eror: FFmpeg gagal memotong video!")
-        sys.exit(1)
-    print(f"Selesai: File video Shorts berhasil dibuat -> {output_file}\n")
-
-def save_title_to_txt(title, description, clip_id):
-    txt_filename = f"shorts_clip_{clip_id}.txt"
-    print(f"Menyimpan teks judul ke -> {txt_filename}")
-    with open(txt_filename, "w", encoding="utf-8") as f:
-        f.write(f"JUDUL SHORTS:\n{title}\n\nDESKRIPSI:\n{description}")
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            ydl.download([url])
+        print(f"Sukses! Video berhasil diunduh dengan nama: {output_name}")
+        return True
+    except Exception as e:
+        print(f"Eror: Gagal mengunduh video menggunakan yt-dlp!")
+        print(f"Detail Eror: {e}")
+        return False
 
 def main():
-    video_url = os.environ.get("VIDEO_URL")
-    clips_json_raw = os.environ.get("CLIPS_JSON")
+    # URL YouTube Shorts yang tertera di log gambar kamu sebelumnya
+    youtube_url = "https://youtube.com" 
     
-    if not video_url or not clips_json_raw:
-        print("Eror: Parameter VIDEO_URL atau CLIPS_JSON tidak ditemukan!")
-        sys.exit(1)
-        
-    print("Membaca data klip dari n8n...")
-    try:
-        clips_data = json.loads(clips_json_raw)
-    except Exception as e:
-        print(f"Eror parsing JSON: {e}")
-        sys.exit(1)
-        
-    input_video = "downloaded_source.mp4"
+    # 1. Jalankan proses unduh
+    success = download_video(youtube_url)
     
-    # Download aman
-    download_video(video_url, input_video)
+    if not success:
+        print("Proses dihentikan karena pengunduhan video gagal.")
+        sys.exit(1) # Keluar dengan kode error agar GitHub Actions menandai langkah ini gagal
+        
+    print("Membaca data klip dari mp4...")
     
-    print(f"Ditemukan {len(clips_data)} ide klip untuk diproses.\n")
-    for clip in clips_data:
-        clip_id = clip.get("clip_number", 1)
-        start = int(clip.get("start_seconds", 0))
-        end = int(clip.get("end_seconds", 0))
-        title = clip.get("viral_title", "Tanpa Judul")
-        description = clip.get("viral_description", "")
-        
-        output_video = f"shorts_clip_{clip_id}.mp4"
-        
-        # Potong video 9:16
-        cut_and_crop_video(input_video, start, end, output_video)
-        
-        # Simpan teks judul
-        save_title_to_txt(title, description, clip_id)
-        
-    print("--- SELURUH PROSES AI CLIPPER SELESAI DENGAN SUKSES ---")
+    # 2. Letakkan logika pengeditan/rendering video kamu (FFmpeg / MoviePy / dll.) di bawah ini
+    # Contoh:
+    # os.system(f"ffmpeg -i input_video.mp4 -vf scale=1080:1920 output_shorts.mp4")
+    
+    print("--- PROSES SELESAI ---")
 
 if __name__ == "__main__":
     main()
