@@ -1,17 +1,14 @@
-
 name: Daily Shorts Render
 
 on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: "URL video sumber"
+        description: 'URL Video YouTube'
         required: true
-        type: string
       clips_json:
-        description: "Data klip dari Gemini"
+        description: 'Data Klip JSON dari n8n'
         required: true
-        type: string
 
 jobs:
   render:
@@ -20,24 +17,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Render Shorts
-        env:
-          VIDEO_URL: ${{ inputs.video_url }}
-          CLIPS_JSON: ${{ inputs.clips_json }}
-        run: python render.py
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
 
-      - name: Upload Shorts
-        uses: actions/upload-artifact@v4
-        with:
-          name: shorts-videos
-          path: shorts_output/*.mp4
+      - name: Install Dependencies
+        run: |
+          pip install yt-dlp
+
+      - name: Render Shorts
+        run: python render.py
+        env:
+          VIDEO_URL: ${{ github.event.inputs.video_url }}
+          CLIPS_JSON: ${{ github.event.inputs.clips_json }}
