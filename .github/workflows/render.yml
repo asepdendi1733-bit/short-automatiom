@@ -2,12 +2,10 @@ name: Daily Shorts Render
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 2 * * *'
 
 jobs:
   render:
     runs-on: ubuntu-latest
     steps:
-      - name: Start
-        run: echo "Shorts automation is running"
+      - name: Test GitHub Actions
+        run: echo "GitHub Actions berhasil berjalan"
