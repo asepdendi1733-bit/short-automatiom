@@ -1,46 +1,36 @@
-name: Daily Shorts Render
+name: Render and Download Shorts
 
 on:
-  workflow_dispatch:
-    inputs:
-      video_url:
-        description: 'URL Video YouTube'
-        required: true
-      clips_json:
-        description: 'Data Klip JSON dari n8n'
-        required: true
+  workflow_dispatch: # Memungkinkan kamu menjalankan workflow ini secara manual dari tab Actions
 
 jobs:
   render:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    - name: Checkout repository
+      uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
 
-      - name: Install FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+    - name: Install FFmpeg
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y ffmpeg
 
-      - name: Install Dependencies
-        run: |
-          pip install yt-dlp
+    - name: Install and Update Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install --upgrade yt-dlp
+        # Tambahkan dependensi python lain jika ada di sini, contoh:
+        # pip install -r requirements.txt
 
-      - name: Render Shorts
-        run: python render.py
-        env:
-          VIDEO_URL: ${{ github.event.inputs.video_url }}
-          CLIPS_JSON: ${{ github.event.inputs.clips_json }}
-
-      - name: Publish Videos and Titles to Download Menu
-        uses: actions/upload-artifact@v4
-        with:
-          name: AI-Shorts-Clips-Package
-          path: |
-            *.mp4
-            *.txt
+    - name: Render Shorts
+      env:
+        # Jika skrip Python membutuhkan koneksi internet via proxy atau token, bisa ditaruh di sini
+        PYTHONUNBUFFERED: "1"
+      run: |
+        python render.py
