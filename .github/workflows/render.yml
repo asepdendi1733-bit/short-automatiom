@@ -42,5 +42,5 @@ jobs:
         with:
           name: AI-Shorts-Clips-Package
           path: |
-            shorts_clip_*.mp4
-            shorts_clip_*.txt
+            *.mp4
+            *.txt
