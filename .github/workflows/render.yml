@@ -1,11 +1,43 @@
+
 name: Daily Shorts Render
 
 on:
   workflow_dispatch:
+    inputs:
+      video_url:
+        description: "URL video sumber"
+        required: true
+        type: string
+      clips_json:
+        description: "Data klip dari Gemini"
+        required: true
+        type: string
 
 jobs:
   render:
     runs-on: ubuntu-latest
     steps:
-      - name: Test GitHub Actions
-        run: echo "GitHub Actions berhasil berjalan"
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Render Shorts
+        env:
+          VIDEO_URL: ${{ inputs.video_url }}
+          CLIPS_JSON: ${{ inputs.clips_json }}
+        run: python render.py
+
+      - name: Upload Shorts
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-videos
+          path: shorts_output/*.mp4
