@@ -35,18 +35,23 @@ def run(command):
 def download_audio(url):
     print("Mengunduh audio podcast...")
 
+    if os.path.exists(AUDIO):
+        os.remove(AUDIO)
+
     run([
-        "curl", "--fail", "--location",
-        "--retry", "3",
-        "--retry-delay", "2",
-        "--user-agent", "Mozilla/5.0",
-        "--header", "Accept: audio/mpeg,audio/*,*/*",
-        "--output", AUDIO,
+        sys.executable, "-m", "yt_dlp",
+        "--no-warnings",
+        "--no-playlist",
+        "-f", "bestaudio/best",
+        "-x",
+        "--audio-format", "mp3",
+        "--audio-quality", "5",
+        "-o", AUDIO,
         url
     ])
 
     if not os.path.exists(AUDIO) or os.path.getsize(AUDIO) < 10000:
-        raise RuntimeError("Audio gagal diunduh atau URL bukan file audio.")
+        raise RuntimeError("Audio gagal diunduh.")
 
     print("Audio berhasil diunduh.")
 
@@ -100,7 +105,9 @@ def commons_image(query, destination):
                 headers={"User-Agent": "DocumentaryShortsBot/1.0"}
             )
 
-            with urllib.request.urlopen(image_request, timeout=35) as response:
+            with urllib.request.urlopen(
+                image_request, timeout=35
+            ) as response:
                 image_data = response.read()
 
             if len(image_data) < 5000:
@@ -142,6 +149,9 @@ def make_scene(index, visual, title, hook):
     hook_path = WORK / f"hook_{index}.txt"
     credit_path = WORK / f"credit_{index}.txt"
     output_path = WORK / f"clip_{index}.mp4"
+
+    if image_path.exists():
+        image_path.unlink()
 
     credit = commons_image(visual, str(image_path))
 
@@ -208,8 +218,14 @@ def make_scene(index, visual, title, hook):
 
 
 def render_video():
-    title = clean_text(os.getenv("EPISODE_TITLE", "Podcast Terbaru"))
-    short_title = clean_text(os.getenv("SHORT_TITLE", title))
+    title = clean_text(
+        os.getenv("EPISODE_TITLE", "Podcast Terbaru")
+    )
+
+    short_title = clean_text(
+        os.getenv("SHORT_TITLE", title)
+    )
+
     hook = clean_text(os.getenv("HOOK", ""))
 
     try:
@@ -251,7 +267,10 @@ def render_video():
     concat_file = WORK / "clips.txt"
 
     concat_file.write_text(
-        "\n".join(f"file '{clip.resolve()}'" for clip in clips),
+        "\n".join(
+            f"file '{clip.resolve()}'"
+            for clip in clips
+        ),
         encoding="utf-8"
     )
 
