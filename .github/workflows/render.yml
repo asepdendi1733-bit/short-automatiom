@@ -12,21 +12,26 @@ jobs:
   render:
     runs-on: ubuntu-latest
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.10'
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-    - name: Install and Update Dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install --upgrade yt-dlp
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
-    - name: Render Shorts
-      env:
-        PYTHONUNBUFFERED: "1"
-      run: |
-        python render.py "${{ github.event.inputs.video_url }}"
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Render Shorts
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python render.py "${{ github.event.inputs.video_url }}"
