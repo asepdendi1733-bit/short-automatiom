@@ -1,116 +1,89 @@
 
-import os
-import sys
-import subprocess
-import tempfile
+name: Render Podcast Shorts
 
-OUTPUT = "shorts.mp4"
-SOURCE = "source_video.mp4"
-DURATION = 55
-WIDTH = 1080
-HEIGHT = 1920
-FPS = 30
+"on":
+  workflow_dispatch:
+    inputs:
+      audio_url:
+        description: 'URL Audio Podcast'
+        required: true
+        type: string
+      title:
+        description: 'Judul Episode'
+        required: true
+        type: string
+      short_title:
+        description: 'Judul Shorts'
+        required: true
+        type: string
+      hook:
+        description: 'Hook Pembuka'
+        required: true
+        type: string
+      scenes_json:
+        description: 'Rencana Adegan Dokumenter'
+        required: true
+        type: string
+      music_mood:
+        description: 'Suasana Musik'
+        required: true
+        type: string
+      youtube_description:
+        description: 'Deskripsi YouTube'
+        required: true
+        type: string
+      hashtags:
+        description: 'Hashtag'
+        required: true
+        type: string
 
+jobs:
+  render:
+    runs-on: ubuntu-latest
 
-def run(command):
-    subprocess.run(command, check=True)
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-def download_video(url):
-    print("Mengunduh video sumber...")
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
 
-    if not url:
-        raise RuntimeError("URL video kosong.")
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
 
-    cookies = os.getenv("YOUTUBE_COOKIES", "").strip()
-    cookie_path = None
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install -U yt-dlp yt-dlp-ejs
 
-    command = [
-        sys.executable, "-m", "yt_dlp",
-        "--verbose",
-        "--no-warnings",
-        "--no-playlist",
-        "--js-runtimes", "deno",
-        "--remote-components", "ejs:github",
-        "-f", "bv*+ba/b",
-        "--merge-output-format", "mp4",
-        "-o", SOURCE
-    ]
+      - name: Render Shorts
+        env:
+          PYTHONUNBUFFERED: "1"
+          AUDIO_URL: ${{ inputs.audio_url }}
+          EPISODE_TITLE: ${{ inputs.title }}
+          SHORT_TITLE: ${{ inputs.short_title }}
+          HOOK: ${{ inputs.hook }}
+          SCENES_JSON: ${{ inputs.scenes_json }}
+          MUSIC_MOOD: ${{ inputs.music_mood }}
+          YOUTUBE_DESCRIPTION: ${{ inputs.youtube_description }}
+          HASHTAGS: ${{ inputs.hashtags }}
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
+        run: |
+          python render.py
 
-    try:
-        if cookies:
-            with tempfile.NamedTemporaryFile(
-                mode="w",
-                suffix=".txt",
-                encoding="utf-8",
-                delete=False
-            ) as f:
-                f.write(cookies)
-                cookie_path = f.name
-
-            command.extend(["--cookies", cookie_path])
-
-        command.append(url)
-        run(command)
-
-    finally:
-        if cookie_path and os.path.exists(cookie_path):
-            os.remove(cookie_path)
-
-    if not os.path.exists(SOURCE):
-        raise RuntimeError("Video sumber tidak ditemukan.")
-
-
-def render_video():
-    print("Membuat video Shorts vertikal...")
-
-    video_filter = (
-        f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
-        f"crop={WIDTH}:{HEIGHT},"
-        f"fps={FPS},setsar=1"
-    )
-
-    run([
-        "ffmpeg", "-y",
-        "-i", SOURCE,
-        "-t", str(DURATION),
-        "-map", "0:v:0",
-        "-map", "0:a:0?",
-        "-vf", video_filter,
-        "-c:v", "libx264",
-        "-preset", "veryfast",
-        "-crf", "22",
-        "-pix_fmt", "yuv420p",
-        "-c:a", "aac",
-        "-b:a", "192k",
-        "-ar", "44100",
-        "-shortest",
-        "-movflags", "+faststart",
-        OUTPUT
-    ])
-
-    if not os.path.exists(OUTPUT):
-        raise RuntimeError("Hasil video tidak ditemukan.")
-
-    print("VIDEO BERHASIL:", OUTPUT)
-
-
-def main():
-    video_url = (
-        sys.argv[1].strip()
-        if len(sys.argv) > 1
-        else os.getenv("AUDIO_URL", "").strip()
-    )
-
-    try:
-        download_video(video_url)
-        render_video()
-        print("PROSES BERHASIL!")
-
-    except Exception as error:
-        print("PROSES GAGAL:", error)
-        sys.exit(1)
-
-
-if __name__ == "__main__":
-    main()
+      - name: Upload Video
+        uses: actions/upload-artifact@v4
+        with:
+          name: podcast-shorts
+          path: shorts.mp4
+          if-no-files-found: error
