@@ -1,16 +1,21 @@
-name: Render and Download Shorts
+name: Render Podcast Shorts
 
 on:
   workflow_dispatch:
     inputs:
-      video_url:
-        description: 'URL Video YouTube dari n8n'
+      audio_url:
+        description: 'URL Audio Podcast MP3'
         required: true
-        default: ''
+        type: string
+      title:
+        description: 'Judul Episode Podcast'
+        required: true
+        type: string
 
 jobs:
   render:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,10 +25,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
 
       - name: Install Dependencies
         run: |
@@ -34,4 +39,11 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
         run: |
-          python render.py "${{ github.event.inputs.video_url }}"
+          python render.py "${{ inputs.audio_url }}" "${{ inputs.title }}"
+
+      - name: Upload Video
+        uses: actions/upload-artifact@v4
+        with:
+          name: podcast-shorts
+          path: shorts.mp4
+          if-no-files-found: error
