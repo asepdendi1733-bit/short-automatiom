@@ -18,7 +18,7 @@ def run(command):
 
 
 def download_video(url):
-    print("Mengunduh video asli YouTube...")
+    print("Mengunduh video sumber...")
 
     if not url:
         raise RuntimeError("URL video kosong.")
@@ -42,9 +42,9 @@ def download_video(url):
                 suffix=".txt",
                 encoding="utf-8",
                 delete=False
-            ) as cookie_file:
-                cookie_file.write(cookies)
-                cookie_path = cookie_file.name
+            ) as f:
+                f.write(cookies)
+                cookie_path = f.name
 
             command.extend(["--cookies", cookie_path])
 
@@ -56,20 +56,16 @@ def download_video(url):
             os.remove(cookie_path)
 
     if not os.path.exists(SOURCE):
-        raise RuntimeError("Video asli gagal diunduh.")
-
-    if os.path.getsize(SOURCE) < 100000:
-        raise RuntimeError("File video terlalu kecil.")
+        raise RuntimeError("Video sumber tidak ditemukan.")
 
 
 def render_video():
-    print("Membuat video Shorts vertikal tanpa tulisan...")
+    print("Mengubah video menjadi format Shorts...")
 
     video_filter = (
         f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
         f"crop={WIDTH}:{HEIGHT},"
-        f"fps={FPS},"
-        "setsar=1"
+        f"fps={FPS},setsar=1"
     )
 
     run([
@@ -92,16 +88,17 @@ def render_video():
     ])
 
     if not os.path.exists(OUTPUT):
-        raise RuntimeError("Video Shorts tidak berhasil dibuat.")
+        raise RuntimeError("Hasil video tidak ditemukan.")
 
-    if os.path.getsize(OUTPUT) < 100000:
-        raise RuntimeError("Hasil video terlalu kecil.")
-
-    print("VIDEO SHORTS BERHASIL:", OUTPUT)
+    print("VIDEO BERHASIL:", OUTPUT)
 
 
 def main():
-    video_url = os.getenv("AUDIO_URL", "").strip()
+    video_url = (
+        sys.argv[1].strip()
+        if len(sys.argv) > 1
+        else os.getenv("AUDIO_URL", "").strip()
+    )
 
     try:
         download_video(video_url)
