@@ -31,6 +31,7 @@ def download_video(url):
         "--no-warnings",
         "--no-playlist",
         "--js-runtimes", "deno",
+        "--remote-components", "ejs:github",
         "-f", "bv*+ba/b",
         "--merge-output-format", "mp4",
         "-o", SOURCE
