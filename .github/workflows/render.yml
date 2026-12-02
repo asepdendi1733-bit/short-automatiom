@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: 'URL Video YouTube'
+        description: 'URL Video YouTube dari n8n'
         required: true
         default: ''
 
