@@ -1,2 +1,2 @@
 pillow
-yt-dlp
+yt-dlp[default]
