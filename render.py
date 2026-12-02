@@ -8,6 +8,7 @@ import textwrap
 import subprocess
 import urllib.request
 import urllib.parse
+import tempfile
 from pathlib import Path
 
 OUTPUT = "shorts.mp4"
@@ -38,7 +39,10 @@ def download_audio(url):
     if os.path.exists(AUDIO):
         os.remove(AUDIO)
 
-    run([
+    cookies = os.getenv("YOUTUBE_COOKIES", "").strip()
+    cookie_path = None
+
+    command = [
         sys.executable, "-m", "yt_dlp",
         "--no-warnings",
         "--no-playlist",
@@ -46,9 +50,28 @@ def download_audio(url):
         "-x",
         "--audio-format", "mp3",
         "--audio-quality", "5",
-        "-o", AUDIO,
-        url
-    ])
+        "-o", AUDIO
+    ]
+
+    try:
+        if cookies:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                suffix=".txt",
+                encoding="utf-8",
+                delete=False
+            ) as cookie_file:
+                cookie_file.write(cookies)
+                cookie_path = cookie_file.name
+
+            command.extend(["--cookies", cookie_path])
+
+        command.append(url)
+        run(command)
+
+    finally:
+        if cookie_path and os.path.exists(cookie_path):
+            os.remove(cookie_path)
 
     if not os.path.exists(AUDIO) or os.path.getsize(AUDIO) < 10000:
         raise RuntimeError("Audio gagal diunduh.")
