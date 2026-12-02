@@ -116,6 +116,8 @@ def commons_image(query, destination):
         print("Gambar tidak berhasil diambil:", error)
 
     return "Visual ilustrasi"
+
+
 def write_text(filename, content, width=30):
     content = clean_text(content)
     wrapped = "\n".join(textwrap.wrap(content, width=width))
@@ -195,6 +197,10 @@ def make_scene(index, visual, narration, title, hook):
     ]
 
     run(command)
+    print("Adegan", index, "selesai.")
+    return output_path
+
+
 def render_video():
     title = clean_text(os.getenv("EPISODE_TITLE", "Podcast Terbaru"))
     short_title = clean_text(os.getenv("SHORT_TITLE", title))
@@ -300,6 +306,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-    print("Adegan", index, "selesai.")
-    return output_path
