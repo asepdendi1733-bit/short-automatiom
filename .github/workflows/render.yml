@@ -62,8 +62,16 @@ jobs:
       - name: Render Shorts
         env:
           PYTHONUNBUFFERED: "1"
+          AUDIO_URL: ${{ inputs.audio_url }}
+          EPISODE_TITLE: ${{ inputs.title }}
+          SHORT_TITLE: ${{ inputs.short_title }}
+          HOOK: ${{ inputs.hook }}
+          SCENES_JSON: ${{ inputs.scenes_json }}
+          MUSIC_MOOD: ${{ inputs.music_mood }}
+          YOUTUBE_DESCRIPTION: ${{ inputs.youtube_description }}
+          HASHTAGS: ${{ inputs.hashtags }}
         run: |
-          python render.py "${{ inputs.audio_url }}" "${{ inputs.title }}"
+          python render.py
 
       - name: Upload Video
         uses: actions/upload-artifact@v4
