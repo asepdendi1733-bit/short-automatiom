@@ -4,11 +4,35 @@ on:
   workflow_dispatch:
     inputs:
       audio_url:
-        description: 'URL Audio Podcast MP3'
+        description: 'URL Audio Podcast'
         required: true
         type: string
       title:
-        description: 'Judul Episode Podcast'
+        description: 'Judul Episode'
+        required: true
+        type: string
+      short_title:
+        description: 'Judul Shorts'
+        required: true
+        type: string
+      hook:
+        description: 'Hook Pembuka'
+        required: true
+        type: string
+      scenes_json:
+        description: 'Rencana Adegan Dokumenter'
+        required: true
+        type: string
+      music_mood:
+        description: 'Suasana Musik'
+        required: true
+        type: string
+      youtube_description:
+        description: 'Deskripsi YouTube'
+        required: true
+        type: string
+      hashtags:
+        description: 'Hashtag'
         required: true
         type: string
 
