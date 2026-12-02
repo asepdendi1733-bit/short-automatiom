@@ -1,2 +1,2 @@
-Pillow
-faster-whisper
+pillow
+yt-dlp
