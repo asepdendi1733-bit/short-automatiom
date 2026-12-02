@@ -1,3 +1,4 @@
+
 name: Render Podcast Shorts
 
 on:
@@ -70,6 +71,7 @@ jobs:
           MUSIC_MOOD: ${{ inputs.music_mood }}
           YOUTUBE_DESCRIPTION: ${{ inputs.youtube_description }}
           HASHTAGS: ${{ inputs.hashtags }}
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
         run: |
           python render.py
 
