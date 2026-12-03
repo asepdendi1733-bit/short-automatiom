@@ -4,6 +4,10 @@ name: Render Podcast Shorts
 "on":
   workflow_dispatch:
     inputs:
+      video_id:
+        description: 'ID Video YouTube'
+        required: true
+        type: string
       audio_url:
         description: 'URL Audio Podcast'
         required: true
@@ -69,6 +73,7 @@ jobs:
       - name: Render Shorts
         env:
           PYTHONUNBUFFERED: "1"
+          VIDEO_ID: ${{ inputs.video_id }}
           AUDIO_URL: ${{ inputs.audio_url }}
           EPISODE_TITLE: ${{ inputs.title }}
           SHORT_TITLE: ${{ inputs.short_title }}
