@@ -1,9 +1,8 @@
 
 import os
-import random
 import subprocess
+import random
 import json
-import glob
 
 AUDIO_URL = os.environ.get("AUDIO_URL", "")
 OUTPUT = "shorts.mp4"
@@ -17,48 +16,37 @@ DURATION = 16
 def run(cmd):
     subprocess.run(cmd, check=True)
 
-def probe_duration(filename):
+def get_duration():
     result = subprocess.check_output([
         "ffprobe", "-v", "error",
         "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1",
-        filename
+        "-of", "csv=p=0", SOURCE
     ])
     return float(result.decode().strip())
 
 def main():
     if not AUDIO_URL:
-        raise ValueError("AUDIO_URL belum diisi")
-
-    print("Mengunduh video sumber...")
+        raise ValueError("AUDIO_URL kosong")
 
     run([
-        "yt-dlp",
-        "--no-playlist",
+        "yt-dlp", "--no-playlist",
         "-f", "bv*+ba/b",
         "--merge-output-format", "mp4",
-        "-o", SOURCE,
-        AUDIO_URL
+        "-o", SOURCE, AUDIO_URL
     ])
 
-    duration = probe_duration(SOURCE)
-    print(f"Durasi sumber: {duration:.2f} detik")
+    duration = get_duration()
+    clip_length = min(DURATION, duration)
 
-    if duration <= 1:
-        raise ValueError("Video sumber terlalu pendek")
-
-    clip_duration = min(DURATION, duration)
-
-    max_start = max(0, duration - clip_duration)
-    start = random.uniform(0, max_start) if max_start > 0 else 0
-
-    print(f"Memilih potongan mulai detik {start:.2f}")
+    start = random.uniform(
+        0, max(0, duration - clip_length)
+    )
 
     run([
         "ffmpeg", "-y",
         "-ss", str(start),
         "-i", SOURCE,
-        "-t", str(clip_duration),
+        "-t", str(clip_length),
         "-vf",
         f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
         f"crop={WIDTH}:{HEIGHT},fps={FPS}",
