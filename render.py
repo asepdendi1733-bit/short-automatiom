@@ -2,7 +2,6 @@
 import os
 import subprocess
 import random
-import json
 
 AUDIO_URL = os.environ.get("AUDIO_URL", "")
 OUTPUT = "shorts.mp4"
@@ -37,10 +36,7 @@ def main():
 
     duration = get_duration()
     clip_length = min(DURATION, duration)
-
-    start = random.uniform(
-        0, max(0, duration - clip_length)
-    )
+    start = random.uniform(0, max(0, duration - clip_length))
 
     run([
         "ffmpeg", "-y",
