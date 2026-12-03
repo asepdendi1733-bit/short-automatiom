@@ -1,43 +1,43 @@
 
-name: Render Podcast Shorts
+name: AI YouTube Clipper
 
 "on":
   workflow_dispatch:
     inputs:
       video_id:
-        description: 'ID Video YouTube'
+        description: "YouTube video ID"
         required: true
         type: string
       audio_url:
-        description: 'URL Audio Podcast'
+        description: "Source video URL"
         required: true
         type: string
       title:
-        description: 'Judul Episode'
+        description: "Source title"
         required: true
         type: string
       short_title:
-        description: 'Judul Shorts'
+        description: "Short title"
         required: true
         type: string
       hook:
-        description: 'Hook Pembuka'
+        description: "Opening hook"
         required: true
         type: string
       scenes_json:
-        description: 'Rencana Adegan Dokumenter'
+        description: "Scenes JSON"
         required: true
         type: string
       music_mood:
-        description: 'Suasana Musik'
+        description: "Music mood"
         required: true
         type: string
       youtube_description:
-        description: 'Deskripsi YouTube'
+        description: "YouTube description"
         required: true
         type: string
       hashtags:
-        description: 'Hashtag'
+        description: "Hashtags"
         required: true
         type: string
 
@@ -45,13 +45,13 @@ permissions:
   contents: write
 
 concurrency:
-  group: render-podcast-shorts
+  group: ai-youtube-clipper
   cancel-in-progress: false
 
 jobs:
   render:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
 
     steps:
       - name: Checkout repository
@@ -62,27 +62,26 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
           cache: pip
           cache-dependency-path: requirements.txt
+
+      - name: Install FFmpeg
+        run: |
+          if command -v ffmpeg >/dev/null 2>&1; then
+            echo "FFmpeg already installed"
+            ffmpeg -version
+          else
+            sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
 
       - name: Install Deno
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
 
-      - name: Install FFmpeg
-        run: |
-          if command -v ffmpeg >/dev/null 2>&1; then
-            echo "FFmpeg sudah tersedia"
-            ffmpeg -version
-          else
-            echo "Menginstal FFmpeg"
-            sudo apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=30
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
-
-      - name: Install Dependencies
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
@@ -103,23 +102,28 @@ jobs:
           YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
         run: |
           for attempt in 1 2 3; do
-            echo "Render attempt $attempt"
+            echo "Render attempt $attempt of 3"
             if python render.py; then
+              echo "Render successful"
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
-              echo "Render gagal. Mencoba lagi dalam 30 detik..."
+              echo "Retrying in 30 seconds"
               sleep 30
             fi
           done
+          echo "All render attempts failed"
           exit 1
 
-      - name: Verify Video
+      - name: Verify output
         run: |
           test -s shorts.mp4
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 shorts.mp4
+          ffprobe -v error \
+            -show_entries format=duration \
+            -of default=noprint_wrappers=1:nokey=1 \
+            shorts.mp4
 
-      - name: Upload Video
+      - name: Upload Shorts artifact
         uses: actions/upload-artifact@v4
         with:
           name: podcast-shorts
@@ -127,11 +131,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Save Used Video ID
+      - name: Save used video ID
         env:
           VIDEO_ID: ${{ inputs.video_id }}
         run: |
-          if ! grep -Fxq "$VIDEO_ID" used_videos.txt 2>/dev/null; then
+          touch used_videos.txt
+          if ! grep -Fxq "$VIDEO_ID" used_videos.txt; then
             echo "$VIDEO_ID" >> used_videos.txt
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -139,5 +144,5 @@ jobs:
             git commit -m "Save used YouTube video ID"
             git push origin HEAD:main
           else
-            echo "Video ID sudah tercatat"
+            echo "Video ID already recorded"
           fi
