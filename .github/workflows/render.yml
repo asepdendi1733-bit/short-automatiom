@@ -79,7 +79,17 @@ jobs:
           HASHTAGS: ${{ inputs.hashtags }}
           YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
         run: |
-          python render.py
+          for attempt in 1 2 3; do
+            echo "Render attempt $attempt"
+            if python render.py; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Render gagal. Mencoba lagi dalam 30 detik..."
+              sleep 30
+            fi
+          done
+          exit 1
 
       - name: Upload Video
         uses: actions/upload-artifact@v4
