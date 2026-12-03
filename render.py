@@ -12,6 +12,8 @@ WIDTH = 1080
 HEIGHT = 1920
 FPS = 30
 
+MUSIC_DIR = Path("music")
+
 
 def run(command):
     subprocess.run(command, check=True)
@@ -59,26 +61,107 @@ def download_video(url):
         raise RuntimeError("Video sumber tidak ditemukan.")
 
 
+def select_music():
+    mood = os.getenv("MUSIC_MOOD", "cinematic").lower()
+
+    if any(x in mood for x in ["motivation", "inspirational", "success"]):
+        filename = "inspirational.mp3"
+    elif any(x in mood for x in ["mystery", "suspense", "thriller"]):
+        filename = "suspense.mp3"
+    elif any(x in mood for x in ["education", "calm", "ambient"]):
+        filename = "ambient.mp3"
+    elif any(x in mood for x in ["dramatic", "surprise", "action"]):
+        filename = "dramatic.mp3"
+    else:
+        filename = "cinematic.mp3"
+
+    music_path = MUSIC_DIR / filename
+
+    if not music_path.exists():
+        print("Musik tidak ditemukan:", music_path)
+        return None
+
+    print("Musik terpilih:", filename)
+    return str(music_path)
+
+
+def has_audio():
+    result = subprocess.run(
+        [
+            "ffprobe", "-v", "error",
+            "-select_streams", "a",
+            "-show_entries", "stream=codec_type",
+            "-of", "csv=p=0",
+            SOURCE
+        ],
+        capture_output=True,
+        text=True
+    )
+    return bool(result.stdout.strip())
+
+
 def render_video():
-    print("Mengubah video menjadi format Shorts...")
+    print("Merender video cinematic...")
 
     video_filter = (
         f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
         f"crop={WIDTH}:{HEIGHT},"
-        f"fps={FPS},setsar=1"
+        f"fps={FPS},"
+        "eq=contrast=1.08:saturation=1.16:brightness=0.01,"
+        "unsharp=5:5:0.6:3:3:0.2,"
+        "vignette=PI/5,"
+        f"zoompan=z='min(1+0.0005*on,1.04)':"
+        "x='iw/2-(iw/zoom/2)':"
+        "y='ih/2-(ih/zoom/2)':"
+        f"d=1:s={WIDTH}x{HEIGHT}:fps={FPS},"
+        "setsar=1"
     )
 
-    run([
+    music_path = select_music()
+
+    command = [
         "ffmpeg", "-y",
-        "-i", SOURCE,
+        "-i", SOURCE
+    ]
+
+    if music_path:
+        command.extend([
+            "-stream_loop", "-1",
+            "-i", music_path
+        ])
+
+    command.extend([
         "-t", str(DURATION),
         "-map", "0:v:0",
-        "-map", "0:a:0?",
         "-vf", video_filter,
         "-c:v", "libx264",
         "-preset", "veryfast",
-        "-crf", "22",
+        "-crf", "20",
         "-pix_fmt", "yuv420p",
+    ])
+
+    if music_path and has_audio():
+        command.extend([
+            "-filter_complex",
+            "[0:a]volume=1.0[original];"
+            "[1:a]volume=0.16[music];"
+            "[original][music]amix=inputs=2:"
+            "duration=first:dropout_transition=2,"
+            "alimiter=limit=0.95[aout]",
+            "-map", "[aout]"
+        ])
+    elif music_path:
+        command.extend([
+            "-filter_complex",
+            "[1:a]volume=0.20[aout]",
+            "-map", "[aout]"
+        ])
+    else:
+        command.extend([
+            "-map", "0:a:0?"
+        ])
+
+    command.extend([
         "-c:a", "aac",
         "-b:a", "192k",
         "-ar", "44100",
@@ -87,10 +170,12 @@ def render_video():
         OUTPUT
     ])
 
+    run(command)
+
     if not os.path.exists(OUTPUT):
         raise RuntimeError("Hasil video tidak ditemukan.")
 
-    print("VIDEO BERHASIL:", OUTPUT)
+    print("VIDEO CINEMATIC BERHASIL:", OUTPUT)
 
 
 def main():
